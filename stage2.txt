@@ -1,0 +1,77 @@
+jbinit: Got boot-args from xnu
+jbinit: mounting ramdisk
+jbinit: will be using /dev/disk0s1s1 as rootfs
+jbinit: fsck rootfs: filesystem clean
+jbinit: mounting rootfs /dev/disk0s1s1
+jbinit: mount rootfs /dev/disk0s1s1 OK
+jbinit: Done, handing off to launchd
+IOAccessoryUSBConnectShim::publishResources: Port-Lightning: status 0x00002d7
+IOAccessoryDock9Pin::getDPDNConfig: tristate: getAccessoryDigitalID: 0xe00002f0
+IOAccessoryManagerAID::handleDigitalID
+IOAccessoryDock9Pin::handleIDBusCommandForMagicPullDown: !supportsHvc
+handleIDBusState: already in progress
+IOAccessoryUSBConnectShim: AppleUSBCableDetect 0
+IOAccessoryUSBConnectShim: USB Power (VBUS) Present: 0, Physical Connection (CON_DET): 1
+IOAccessoryUSBConnectShim: AppleUSBCableType Detached
+AppleCBTL1610::setACCxConfig: (acc1Config=0x0, acc2Config=0x69646273)
+AppleCBTL1610::setACCxConfig: orientationCheck=0, ACC_CTRL=0
+IOPort::registerService(): [Port-Lightning@101] Registering service Port-Lightning@101...
+IOPortTransportState::start(): [Port-Lightning@101: AIDBus] m_parentPort->isFeatureSupported(kIOPortFeatureTRM): NO, this->isTRMSupported(): NO, inRestoreMode: NO (transportType: 7, parentPortType: 12, parentPortNumber: 101)
+IOPortTransportState::registerService(): [Port-Lightning@101: AIDBus] Registering service AIDBus0... (transportType: 7, provider: Port-Lightning@101)
+IOPortTransportState::start(): [Port-Lightning@101: USB2] m_parentPort->isFeatureSupported(kIOPortFeatureTRM): NO, this->isTRMSupported(): YES, inRestoreMode: NO (transportType: 2, parentPortType: 12, parentPortNumber: 101)
+IOPortTransportState::registerService(): [Port-Lightning@101: USB2] Registering service USB20... (transportType: 2, provider: Port-Lightning@101)
+IOPort::registerService(): [Port-Lightning@101] Registering service Port-Lightning@101...
+IOAccessoryDock9Pin::handleIDBusCommandForMagicPullDown: !supportsHvc
+IOAccessoryTRM::start(): Found USB Connect Shim during start() (m_mgrPrimaryPortID: 1)
+IOAccessoryTRM::start(): inRestoreMode: NO, dockSupportsTRM: YES (m_mgrPrimaryPortID: 1)
+[ERROR] IOAccessoryTRM::_getACMTRMStatus(): Couldn't find ACM TRM state
+IOAccessoryTRM::start(): Registering service IOAccessoryTRM... (m_mgrPrimaryPortID: 1)
+CDAT 100:101 490:497 500:515 990:1014 1000:1042 2000:2070 0x3
+000164.017407 AppleHubSynopsysOTG3Device0: IOUSBDeviceController::prepareDefaults: model {MODELDOT}
+AppleBaseband: lookup of aliased backpowering function "function-coredump" succeeded ("backpowering-alias0")
+AppleBaseband: lookup of backpowering pin function "function-backpowering_pin0" succeeded
+AppleBaseband: found total of 2 backpowering pins
+AppleBasebandPCIPDPManagerBase:: probe
+AppleBasebandPCIPDPManagerBase:: probe
+AppleIPAppender::setSkywalkInterfaceGated: ifnet_set_link_quality returned: 6
+AppleIPAppender::setSkywalkInterfaceGated: ifnet_set_link_quality returned: 6
+AppleIPAppender::setSkywalkInterfaceGated: ifnet_set_link_quality returned: 6
+AppleIPAppender::setSkywalkInterfaceGated: ifnet_set_link_quality returned: 6
+AppleIPAppender::setSkywalkInterfaceGated: ifnet_set_link_quality returned: 6
+releasePinsForType: UNSUPPORTED|IOAccessoryDock9Pin::handleIDBusCommandForMagicPullDown: !supportsHvc
+releasePinsForType: UNSUPPORTED|IOAccessoryDock9Pin::handleIDBusCommandForMagicPullDown: !supportsHvc
+AppleCBTL1610::setACCxConfig: (acc1Config=0x0, acc2Config=0x69646273)
+AppleCBTL1610::setACCxConfig: orientationCheck=0, ACC_CTRL=0
+releasePinsForType: UNSUPPORTED|IOAccessoryDock9Pin::handleIDBusCommandForMagicPullDown: !supportsHvc
+Port-Lightning::handleIDBusCommand: Set InflowDisable for Power Handshake
+IOAccessoryUSBConnectShim: AppleUSBCableDetect 1
+IOAccessoryUSBConnectShim: USB Power (VBUS) Present: 1, Physical Connection (CON_DET): 1
+handleIDBusState: already in progress
+AppleCBTL1610::setACCxConfig: (acc1Config=0x0, acc2Config=0x69646273)
+AppleCBTL1610::setACCxConfig: orientationCheck=0, ACC_CTRL=0
+reservePinsForType: UNSUPPORTED|releasePinsForType: UNSUPPORTED|IOPort::registerService(): [Port-Lightning@101] Registering service Port-Lightning@101...
+IOAccessoryTRM::_setPropertiesGated(): Setting USB Restricted Mode: YES... (m_mgrPrimaryPortID: 1)
+IOAccessoryDock9Pin::handleIDBusCommandForMagicPullDown: !supportsHvc
+Port-Lightning::handleIDBusCommand: Set InflowDisable for Power Handshake
+Port-Lightning::getVBUSDetect: VBUS=4949mV
+Port-Lightning::getVBUSDetect: VBUS=1224mV
+IOAccessoryDock9Pin::handleIDBusCommandForMagicPullDown: !supportsHvc
+Port-Lightning::setPowerHandshakeState: Clear InflowDisable, Power Handshake completed
+IOAccessoryDock9Pin::handleIDBusCommandForMagicPullDown: !supportsHvc
+#noise
+IOAccessoryDock9Pin::getDPDNConfig: tristate: getAccessoryDigitalID: 0xe00002f0
+IOAccessoryDock9Pin::handleIDBusCommandForMagicPullDown: !supportsHvc
+IOAccessoryUSBConnectShim::publishResources: Port-Lightning: status 0x00002d7
+IOAccessoryUSBConnectShim: AppleUSBCableDetect 1
+IOAccessoryUSBConnectShim: USB Power (VBUS) Present: 1, Physical Connection (CON_DET): 1
+AppleCBTL1610::setACCxConfig: (acc1Config=0x0, acc2Config=0x69646273)
+AppleCBTL1610::setACCxConfig: orientationCheck=0, ACC_CTRL=0
+AppleIPAppender::setSkywalkInterfaceGated: ifnet_set_link_quality returned: 6
+releasePinsForType: UNSUPPORTED|IOAccessoryDock9Pin::handleIDBusCommandForMagicPullDown: !supportsHvc
+Port-Lightning::handleIDBusCommand: Set InflowDisable for Power Handshake
+Port-Lightning::getVBUSDetect: VBUS=4949mV
+Port-Lightning::setPowerHandshakeState: Clear InflowDisable, Power Handshake completed
+handleIDBusState: already in progress
+IOPort::registerService(): [Port-Lightning@101] Registering service Port-Lightning@101...
+AppleBasebandPCIPDPManagerBase:: probe
+IOAccessoryTRM::_setPropertiesGated(): Setting USB Restricted Mode: YES... (m_mgrPrimaryPortID: 1)
