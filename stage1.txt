@@ -1,0 +1,63 @@
+#================
+#
+# pongoOS 2.5.1-9234e72f
+#
+# https://checkra.in
+#
+#================
+Booted by: {IBOOT}
+Built with: Apple LLVM 10.0.0
+Running on: Apple {SOC} ({SOCID})
+[modload_macho:41] Attempting to load a module
+[modload_macho:45] Loaded module checkra1n-kpf2-12.0.14.5
+
+#================
+# checkra1n kpf 0.12.4
+# (c) 2019-2021 Kim Jong Cracks
+#
+# This software is not for sale
+# If you purchased this, please report the seller.
+#
+# Get it for free at https://checkra.in
+#
+#==== Made by ====
+#argp, axi0mx, dany_l931, jaywalker, kirb, littlelailo, nitoTV,
+#never_released, nullpixel, pimskeks, qwertyoruiop, sbingner, siguza
+#
+#==== Thanks to ====
+#Castello, haifisch, jndok, jonseals, xerub, lilstevie, psychotea, sfirreni,
+#tihmstar, (th0mpson, cjori, ronyrus et al.)
+#================
+{1.5}
+Found old-style rdisk
+Set xnu boot arg cmdline to: [rootdev=md0]
+Invoking preboot hook
+KPF: found apps_rename
+KPF: found AMFI mount
+KPF: found AMFI execute hook
+KPF: found AMFI task_for_pid check
+KPF: found AMFI hash_lookup
+KPF: found vnode lookup
+KPF: found mach traps
+KPF: found tfp0
+KPF: found shellcode area, copying...
+KPF: found ret0 gadget
+KPF: found task_conversion_eval
+KPF: found task_conversion_eval
+KPF: found task_conversion_eval
+KPF: found task_conversion_eval
+KPF: found VM_map_enter
+KPF: found VM_map_protect
+KPF: found AMFI {Leaf}
+KPF: found AMFI {Leaf}
+KPF: found AMFI {Leaf}
+KPF: found vnode_getpath
+KPF: found mac_mount
+KPF: found mac_vnode_check_mount
+KPF: found vnode_getattry
+KPF: patched dyld check
+KPF: Disabled snapshot temporarily
+KPF: Applied patchset in 163 ms
+KPF: Allocated static region for rdisk 0x8051a000000
+Booting
+{1.2}
