@@ -3,39 +3,32 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    
+
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-    <meta name="apple-mobile-web-app-title" content="Palera1n">
+    <meta name="apple-mobile-web-app-title" content="checkra1n">
     <link rel="apple-touch-icon" href="icon.png">
 
     <title>Boot</title>
     <style>
-        /* ПОДКЛЮЧЕНИЕ ШРИФТА */
         @font-face {
             font-family: "CustomFont";
-            /* Браузер сам выберет нужный формат из папки */
             src: url("font.otf") format("opentype"),
                  url("font.ttf") format("truetype");
         }
 
-        :root {
-            --img-width: 85px; 
-        }
+        :root { --img-width: 85px; }
 
         body, html {
             margin: 0; padding: 0;
             width: 100%; height: 100%;
             background-color: black; color: white;
-            /* ИСПОЛЬЗУЕМ ПОДКЛЮЧЕННЫЙ ШРИФТ */
             font-family: "CustomFont", "SF Mono", monospace;
             overflow: hidden;
         }
 
         #log-window {
-            position: absolute;
-            top: 0;
-            left: 0;
+            position: absolute; top: 0; left: 0;
             width: 100%;
             padding: 10px;
             box-sizing: border-box;
@@ -47,12 +40,14 @@
         .line {
             white-space: nowrap;
             overflow: hidden;
-            line-height: 1.1; /* Чуть уменьшил для плотности */
+            line-height: 1.1;
             margin-bottom: 1px;
             width: 100%;
             display: block;
-            font-size: 2.5vw; 
+            font-size: 2.5vw;
         }
+        /* второй этап: мелкий плотный текст как на фото */
+        #log-window.dense .line { font-size: 1.9vw; line-height: 1.15; margin-bottom: 0; }
 
         #central-image {
             position: fixed; top: 50%; left: 50%;
@@ -76,77 +71,121 @@
     <div id="log-window"></div>
 
     <script>
+        // Service worker: сеть в приоритете, кэш только как офлайн-запас
         const swCode = `
-            const CACHE_NAME = 'palera1n-v3';
-            const ASSETS = ['./', './index.html', './logs.txt', './image.png', './icon.png', './font.otf', './font.ttf'];
-            self.addEventListener('install', e => e.waitUntil(caches.open(CACHE_NAME).then(c => c.addAll(ASSETS))));
-            self.addEventListener('fetch', e => e.respondWith(caches.match(e.request).then(r => r || fetch(e.request))));
+            const CACHE_NAME = 'checkrain-v4';
+            const ASSETS = ['./', './index.html', './stage1.txt', './stage2.txt', './image.png', './icon.png', './font.ttf'];
+            self.addEventListener('install', e => { self.skipWaiting(); e.waitUntil(caches.open(CACHE_NAME).then(c => c.addAll(ASSETS))); });
+            self.addEventListener('activate', e => e.waitUntil(
+                caches.keys().then(ks => Promise.all(ks.filter(k => k !== CACHE_NAME).map(k => caches.delete(k)))).then(() => self.clients.claim())
+            ));
+            self.addEventListener('fetch', e => e.respondWith(fetch(e.request).catch(() => caches.match(e.request))));
         `;
-
         if ('serviceWorker' in navigator) {
             const blob = new Blob([swCode], {type: 'application/javascript'});
             navigator.serviceWorker.register(URL.createObjectURL(blob));
         }
 
-        const logWindow = document.getElementById('log-window');
+        // ---------- определение устройства ----------
+        const DEVICES = {
+            'iPhone6,2':  { board: 'n53ap',  cpid: '0x8960', bdid: '0x02', soc: 'A7',  socid: 'S5L8960X' },
+            'iPhone9,1':  { board: 'd10ap',  cpid: '0x8010', bdid: '0x08', soc: 'A10', socid: 'T8010' },
+            'iPhone9,2':  { board: 'd11ap',  cpid: '0x8010', bdid: '0x0a', soc: 'A10', socid: 'T8010' },
+            'iPhone10,1': { board: 'd20ap',  cpid: '0x8015', bdid: '0x02', soc: 'A11', socid: 'T8015' },
+            'iPhone10,3': { board: 'd22ap',  cpid: '0x8015', bdid: '0x06', soc: 'A11', socid: 'T8015' }
+        };
+        const BY_SCREEN = {
+            '320x568@2': 'iPhone6,2',
+            '375x667@2': 'iPhone9,1',
+            '414x736@3': 'iPhone9,2',
+            '375x812@3': 'iPhone10,3'
+        };
+        const IBOOT = { 12: 'iBoot-4513.270.14', 13: 'iBoot-5540.140.3', 14: 'iBoot-6723.140.2', 15: 'iBoot-7459.140.1' };
 
-        function sleep(ms) {
-            return new Promise(r => setTimeout(r, ms));
+        function detect() {
+            const p = new URLSearchParams(location.search);
+            const m = navigator.userAgent.match(/OS (\d+)_(\d+)/);
+            const ios = p.get('ios') || (m ? m[1] + '.' + m[2] : '15.8');
+            const major = parseInt(ios, 10);
+            const sw = Math.min(screen.width, screen.height), sh = Math.max(screen.width, screen.height);
+            const guess = BY_SCREEN[sw + 'x' + sh + '@' + Math.round(window.devicePixelRatio)];
+            let model = p.get('model') || guess || 'iPhone9,1';
+            if (!DEVICES[model]) model = 'iPhone9,1';
+            const d = DEVICES[model];
+            return {
+                MODEL: model,
+                MODELDOT: model.replace('iPhone', 'iPhone ').replace(',', '.'),
+                BOARD: d.board, CPID: d.cpid, BDID: d.bdid, SOC: d.soc, SOCID: d.socid,
+                IOS: ios,
+                IBOOT: IBOOT[major] || IBOOT[15]
+            };
         }
+        const DEV = detect();
+        function fill(s) { return s.replace(/\{([A-Z]+)\}/g, (a, k) => (k in DEV ? DEV[k] : a)); }
+
+        // ---------- вывод ----------
+        const logWindow = document.getElementById('log-window');
+        const sleep = ms => new Promise(r => setTimeout(r, ms));
 
         function addLine(text) {
             if (!text.trim()) return;
-            const lineElement = document.createElement('div');
-            lineElement.className = 'line';
-            lineElement.textContent = text;
-            logWindow.appendChild(lineElement);
-
-            const rect = lineElement.getBoundingClientRect();
-            if (rect.bottom > window.innerHeight - 20) {
+            const el = document.createElement('div');
+            el.className = 'line';
+            el.textContent = text;
+            logWindow.appendChild(el);
+            if (el.getBoundingClientRect().bottom > window.innerHeight - 20) {
                 logWindow.removeChild(logWindow.firstChild);
             }
         }
-        
-        async function startBoot() {
-            try {
-                const response = await fetch('logs.txt?v=' + Date.now());
-                const text = await response.text();
-                const lines = text.split('\n');
 
-                for (let rawLine of lines) {
-                    const delayMatch = rawLine.match(/^\{([\d.]+)\}$/);
-                    if (delayMatch) {
-                        const seconds = parseFloat(delayMatch[1]);
-                        // УСКОРЕНИЕ: делим задержку из фигурных скобок на 2 (по желанию)
-                        if (!isNaN(seconds)) {
-                            await sleep((seconds * 1000) / 2); 
-                        }
-                        continue;
-                    }
+        async function load(name) {
+            const r = await fetch(name + '?v=' + Date.now());
+            return (await r.text()).split('\n');
+        }
 
-                    addLine(rawLine);
-
-                    // --- НАСТРОЙКА СКОРОСТИ ---
-                    // Было: Math.random() * 40 + 5. Сделал почти мгновенно:
-                    let delay = Math.random() * 10 + 2; 
-                    
-                    // Ускорил специфические задержки jbinit (было 250)
-                    if (rawLine.includes('[jbinit]')) delay = 50;
-
-                    await sleep(delay);
-                }
-                
-                const cursorLine = document.createElement('div');
-                cursorLine.className = 'line';
-                cursorLine.innerHTML = '<span class="cursor"></span>';
-                logWindow.appendChild(cursorLine);
-
-            } catch (err) {
-                console.log("Offline mode active");
+        async function stage1() {
+            const lines = await load('stage1.txt');
+            for (let raw of lines) {
+                const d = raw.match(/^\{([\d.]+)\}$/);
+                if (d) { await sleep(parseFloat(d[1]) * 500); continue; }
+                addLine(fill(raw));
+                await sleep(Math.random() * 25 + 8);
             }
         }
 
-        window.onload = startBoot;
+        async function stage2() {
+            // чёрный экран, логотип пропадает, текст мелкий и быстрый
+            document.getElementById('central-image').style.display = 'none';
+            logWindow.innerHTML = '';
+            logWindow.classList.add('dense');
+
+            const lines = await load('stage2.txt');
+            const idx = lines.findIndex(l => l.startsWith('#noise'));
+            const main = lines.slice(0, idx < 0 ? lines.length : idx).map(fill);
+            const noise = idx < 0 ? [] : lines.slice(idx + 1).map(fill).filter(l => l.trim());
+
+            for (let l of main) {
+                addLine(l);
+                await sleep(Math.random() * 6 + 2);
+            }
+            // длинная быстрая "простыня"
+            for (let i = 0; i < 500 && noise.length; i++) {
+                let l = noise[Math.floor(Math.random() * noise.length)];
+                l = l.replace(/VBUS=\d+mV/, 'VBUS=' + (1000 + Math.floor(Math.random() * 4000)) + 'mV');
+                addLine(l);
+                await sleep(Math.random() * 4 + 1);
+            }
+
+            const c = document.createElement('div');
+            c.className = 'line';
+            c.innerHTML = '<span class="cursor"></span>';
+            logWindow.appendChild(c);
+        }
+
+        window.onload = async () => {
+            try { await stage1(); await stage2(); }
+            catch (e) { console.log('Offline mode active'); }
+        };
     </script>
 </body>
 </html>
