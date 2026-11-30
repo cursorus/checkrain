@@ -3,78 +3,24 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
     <meta name="apple-mobile-web-app-title" content="checkra1n">
     <link rel="apple-touch-icon" href="icon.png">
-
     <title>Boot</title>
     <style>
-        @font-face {
-            font-family: "CustomFont";
-            src: url("font.otf") format("opentype"),
-                 url("font.ttf") format("truetype");
-        }
-
-        :root { --img-width: 85px; }
-
-        body, html {
-            margin: 0; padding: 0;
-            width: 100%; height: 100%;
-            background-color: black; color: white;
-            font-family: "CustomFont", "SF Mono", monospace;
-            overflow: hidden;
-        }
-
-        #log-window {
-            position: absolute; top: 0; left: 0;
-            width: 100%;
-            padding: 10px;
-            box-sizing: border-box;
-            display: flex;
-            flex-direction: column;
-            pointer-events: none;
-        }
-
-        .line {
-            white-space: nowrap;
-            overflow: hidden;
-            line-height: 1.1;
-            margin-bottom: 1px;
-            width: 100%;
-            display: block;
-            font-size: 2.5vw;
-        }
-        /* второй этап: мелкий плотный текст как на фото */
-        #log-window.dense .line { font-size: 1.9vw; line-height: 1.15; margin-bottom: 0; }
-
-        #central-image {
-            position: fixed; top: 50%; left: 50%;
-            transform: translate(-50%, -50%);
-            width: var(--img-width); height: auto;
-            z-index: 10; pointer-events: none;
-            mix-blend-mode: difference;
-        }
-
-        .cursor {
-            display: inline-block; width: 0.8em; height: 1.2em;
-            background-color: white; animation: blink 0.8s infinite;
-            vertical-align: middle;
-        }
-        @keyframes blink { 50% { opacity: 0; } }
+        html, body { margin: 0; padding: 0; width: 100%; height: 100%; background: #000; overflow: hidden; }
+        canvas { position: fixed; top: 0; left: 0; width: 100%; height: 100%; image-rendering: pixelated; }
     </style>
 </head>
 <body>
-
-    <img src="image.png" id="central-image">
-    <div id="log-window"></div>
-
+    <canvas id="c"></canvas>
+    <script src="font8x8.js"></script>
     <script>
         // Service worker: сеть в приоритете, кэш только как офлайн-запас
         const swCode = `
-            const CACHE_NAME = 'checkrain-v4';
-            const ASSETS = ['./', './index.html', './stage1.txt', './stage2.txt', './image.png', './icon.png', './font.ttf'];
+            const CACHE_NAME = 'checkrain-v5';
+            const ASSETS = ['./', './index.html', './stage1.txt', './stage2.txt', './font8x8.js', './icon.png'];
             self.addEventListener('install', e => { self.skipWaiting(); e.waitUntil(caches.open(CACHE_NAME).then(c => c.addAll(ASSETS))); });
             self.addEventListener('activate', e => e.waitUntil(
                 caches.keys().then(ks => Promise.all(ks.filter(k => k !== CACHE_NAME).map(k => caches.delete(k)))).then(() => self.clients.claim())
@@ -82,109 +28,188 @@
             self.addEventListener('fetch', e => e.respondWith(fetch(e.request).catch(() => caches.match(e.request))));
         `;
         if ('serviceWorker' in navigator) {
-            const blob = new Blob([swCode], {type: 'application/javascript'});
-            navigator.serviceWorker.register(URL.createObjectURL(blob));
+            navigator.serviceWorker.register(URL.createObjectURL(new Blob([swCode], {type: 'application/javascript'})));
         }
 
-        // ---------- определение устройства ----------
+        // ---------- устройство ----------
         const DEVICES = {
-            'iPhone6,2':  { board: 'n53ap',  cpid: '0x8960', bdid: '0x02', soc: 'A7',  socid: 'S5L8960X' },
-            'iPhone9,1':  { board: 'd10ap',  cpid: '0x8010', bdid: '0x08', soc: 'A10', socid: 'T8010' },
-            'iPhone9,2':  { board: 'd11ap',  cpid: '0x8010', bdid: '0x0a', soc: 'A10', socid: 'T8010' },
-            'iPhone10,1': { board: 'd20ap',  cpid: '0x8015', bdid: '0x02', soc: 'A11', socid: 'T8015' },
-            'iPhone10,3': { board: 'd22ap',  cpid: '0x8015', bdid: '0x06', soc: 'A11', socid: 'T8015' }
+            'iPhone6,2':  { board: 'n53ap', cpid: '0x8960', bdid: '0x02', soc: 'A7',  socid: 'S5L8960X' },
+            'iPhone9,1':  { board: 'd10ap', cpid: '0x8010', bdid: '0x08', soc: 'A10', socid: 'T8010' },
+            'iPhone9,2':  { board: 'd11ap', cpid: '0x8010', bdid: '0x0a', soc: 'A10', socid: 'T8010' },
+            'iPhone10,1': { board: 'd20ap', cpid: '0x8015', bdid: '0x02', soc: 'A11', socid: 'T8015' },
+            'iPhone10,3': { board: 'd22ap', cpid: '0x8015', bdid: '0x06', soc: 'A11', socid: 'T8015' }
         };
-        const BY_SCREEN = {
-            '320x568@2': 'iPhone6,2',
-            '375x667@2': 'iPhone9,1',
-            '414x736@3': 'iPhone9,2',
-            '375x812@3': 'iPhone10,3'
-        };
+        const BY_SCREEN = { '320x568@2': 'iPhone6,2', '375x667@2': 'iPhone9,1', '414x736@3': 'iPhone9,2', '375x812@3': 'iPhone10,3' };
         const IBOOT = { 12: 'iBoot-4513.270.14', 13: 'iBoot-5540.140.3', 14: 'iBoot-6723.140.2', 15: 'iBoot-7459.140.1' };
 
         function detect() {
             const p = new URLSearchParams(location.search);
             const m = navigator.userAgent.match(/OS (\d+)_(\d+)/);
             const ios = p.get('ios') || (m ? m[1] + '.' + m[2] : '15.8');
-            const major = parseInt(ios, 10);
             const sw = Math.min(screen.width, screen.height), sh = Math.max(screen.width, screen.height);
-            const guess = BY_SCREEN[sw + 'x' + sh + '@' + Math.round(window.devicePixelRatio)];
-            let model = p.get('model') || guess || 'iPhone9,1';
+            let model = p.get('model') || BY_SCREEN[sw + 'x' + sh + '@' + Math.round(devicePixelRatio)] || 'iPhone9,1';
             if (!DEVICES[model]) model = 'iPhone9,1';
             const d = DEVICES[model];
             return {
-                MODEL: model,
-                MODELDOT: model.replace('iPhone', 'iPhone ').replace(',', '.'),
+                MODEL: model, MODELDOT: model.replace('iPhone', 'iPhone ').replace(',', '.'),
                 BOARD: d.board, CPID: d.cpid, BDID: d.bdid, SOC: d.soc, SOCID: d.socid,
-                IOS: ios,
-                IBOOT: IBOOT[major] || IBOOT[15]
+                IOS: ios, IBOOT: IBOOT[parseInt(ios, 10)] || IBOOT[15]
             };
         }
         const DEV = detect();
-        function fill(s) { return s.replace(/\{([A-Z]+)\}/g, (a, k) => (k in DEV ? DEV[k] : a)); }
+        const fill = s => s.replace(/\{([A-Z]+)\}/g, (a, k) => (k in DEV ? DEV[k] : a));
 
-        // ---------- вывод ----------
-        const logWindow = document.getElementById('log-window');
+        // ---------- канвас в нативном разрешении ----------
+        const cv = document.getElementById('c'), ctx = cv.getContext('2d');
+        const W = Math.round(innerWidth * devicePixelRatio), H = Math.round(innerHeight * devicePixelRatio);
+        cv.width = W; cv.height = H;
+        ctx.imageSmoothingEnabled = false;
         const sleep = ms => new Promise(r => setTimeout(r, ms));
+        const frame = () => new Promise(r => requestAnimationFrame(r));
+        const rnd = n => Math.floor(Math.random() * n);
 
-        function addLine(text) {
-            if (!text.trim()) return;
-            const el = document.createElement('div');
-            el.className = 'line';
-            el.textContent = text;
-            logWindow.appendChild(el);
-            if (el.getBoundingClientRect().bottom > window.innerHeight - 20) {
-                logWindow.removeChild(logWindow.firstChild);
+        const gcache = {};
+        function glyph(ch, s) {
+            const k = ch + s;
+            if (gcache[k]) return gcache[k];
+            const g = document.createElement('canvas'); g.width = g.height = 8 * s;
+            const c = g.getContext('2d'); c.fillStyle = '#fff';
+            const rows = FONT8[ch.charCodeAt(0) - 32] || FONT8[0];
+            for (let y = 0; y < 8; y++) for (let x = 0; x < 8; x++) if (rows[y] & (1 << x)) c.fillRect(x * s, y * s, s, s);
+            return (gcache[k] = g);
+        }
+
+        // ---------- этап 1: pongoOS framebuffer ----------
+        const base = document.createElement('canvas'); base.width = W; base.height = H;
+        const P = { s: W > 800 ? 3 : 2, LM: 10, x: 10, y: 6, banner: 0 };
+        function drawLogo() {
+            const b = base.getContext('2d');
+            b.fillStyle = '#000'; b.fillRect(0, 0, W, H);
+            b.fillStyle = '#fff';
+            const k = 2 * P.s, x0 = Math.floor(W / 2) - 16 * k, y0 = Math.floor(H / 2) - 16 * k;
+            for (let y = 0; y < 32; y++) for (let x = 0; x < 32; x++) if (LOGO8[y] & (1 << x)) b.fillRect(x0 + x * k, y0 + y * k, k, k);
+            ctx.drawImage(base, 0, 0);
+        }
+        function clearRow() { const h = 1 + 8 * P.s; ctx.drawImage(base, 0, P.y, W, h, 0, P.y, W, h); }
+        function nl() {
+            if (P.y + 12 * P.s + 16 > H) P.y = P.banner; else P.y += 1 + 8 * P.s;
+            P.x = P.LM; clearRow();
+        }
+        function pongoLine(t) {
+            for (const ch of t) {
+                if (P.x + 8 * P.s > W - P.LM * 2) nl();
+                ctx.drawImage(glyph(ch, P.s), P.x, P.y); P.x += 8 * P.s;
             }
+            nl();
         }
 
-        async function load(name) {
-            const r = await fetch(name + '?v=' + Date.now());
-            return (await r.text()).split('\n');
-        }
+        async function load(name) { return (await (await fetch(name + '?v=' + Date.now())).text()).split('\n'); }
 
         async function stage1() {
+            drawLogo();
+            await sleep(1200);
             const lines = await load('stage1.txt');
-            for (let raw of lines) {
+            let n = 0;
+            for (const raw of lines) {
                 const d = raw.match(/^\{([\d.]+)\}$/);
                 if (d) { await sleep(parseFloat(d[1]) * 500); continue; }
-                addLine(fill(raw));
-                await sleep(Math.random() * 25 + 8);
+                pongoLine(fill(raw));
+                if (++n === 7) P.banner = P.y; // шапка pongoOS остаётся при "переполнении" экрана
+                await sleep(rnd(25) + 8);
             }
+        }
+
+        // ---------- этап 2: xnu verbose-консоль ----------
+        const C = { s: 1, cw: 8, lh: 13, mx: 6, my: 6 };
+        const cols = Math.floor((W - C.mx * 2) / C.cw), rows = Math.floor((H - C.my * 2) / C.lh);
+        let row = 0;
+        function consoleLine(t) {
+            for (let i = 0; i === 0 || i < t.length; i += cols) {
+                if (row >= rows) {
+                    ctx.drawImage(cv, 0, C.lh, W, H - C.lh, 0, 0, W, H - C.lh);
+                    ctx.fillStyle = '#000'; ctx.fillRect(0, H - C.lh - C.my, W, C.lh + C.my);
+                    row = rows - 1;
+                }
+                const part = t.substr(i, cols);
+                for (let j = 0; j < part.length; j++) ctx.drawImage(glyph(part[j], 1), C.mx + j * C.cw, C.my + row * C.lh);
+                row++;
+            }
+        }
+
+        // генератор: разные шаблоны, без явных повторов подряд
+        const hex = n => { let s = ''; for (let i = 0; i < n; i++) s += '0123456789abcdef'[rnd(16)]; return s; };
+        const TPL = [
+            'AppleKeyStore:Sending lock change %i',
+            'AppleMobileFileIntegrity::start: loaded trust cache %h entries=%s',
+            'AppleEffaceableStorage: generation %s, lockers %i',
+            'AppleSEPManager::_tellSEP: SEP message %h status %i',
+            'AppleARMPMGR: pstate %i -> %i, voltage %s mV',
+            'apfs_vfsop_mount: mounted /dev/disk0s1s%i (flags %h)',
+            'hfs: mounted Preboot on device disk0s1s%i',
+            'IOSurfaceRoot::init: shared region %H',
+            'AppleH10CamIn::init: sensor clock %s kHz',
+            'IOHIDEventDriver::start: usagePage %i usage %i',
+            'AppleMultitouchSPI::start: firmware version %s',
+            'AppleBCMWLAN: power state %i -> %i, reason %h',
+            'AppleD5500::handleInterrupt: status %h',
+            'AppleUSBDeviceMux: tunnel %i connected, port %s',
+            'AppleAVE2Driver::start: rev %i, clock %s MHz',
+            'IOAccessoryManager::handleDigitalID: ID %h',
+            'IOMobileFramebuffer::swap_submit: swap_id %s',
+            'AppleLMBacklight: set brightness %s',
+            'AppleSmartIO::interruptOccurred: vector %i',
+            'IOReportHub::sendUserspace: %i channels',
+            'IOTimeSync: clock skew %s ns',
+            'AppleSPUProfileDriver::start: node %i',
+            'AppleAmbientLightSensor::setPowerState: %i',
+            'pmap: ledger %h, pages %s',
+            'vm_compressor: compressed %s pages, swap_size %h',
+            'ipc: space %h entries %s',
+            'launchd: bootstrapped %i services in domain system',
+            'AppleCS42L71Audio::setPowerState: %i -> %i',
+            'AppleSynopsysOTG3Device: ep%i state %i, xfer %h',
+            'IOThunderboltPort: link %i, speed %s Mbps',
+            'AppleNVMeSSDController: queue %i depth %s, doorbell %h',
+            'AppleANS2Controller::start: namespace %i, lba %s',
+            'AppleBasebandPCIPDPManagerBase:: probe',
+            'AppleIPAppender::setSkywalkInterfaceGated: ifnet_set_link_quality returned: %i',
+            'IOPort::registerService(): [Port-Lightning@101] Registering service Port-Lightning@101...',
+            'Port-Lightning::getVBUSDetect: VBUS=%smV',
+            'AppleCBTL1610::setACCxConfig: (acc1Config=0x0, acc2Config=0x%h)',
+            'IOAccessoryDock9Pin::handleIDBusCommandForMagicPullDown: !supportsHvc',
+            'AppleUSBCableDetect %i, Physical Connection (CON_DET): 1'
+        ];
+        let ts = 164017407;
+        function gen(t) {
+            ts += rnd(5000) + 40;
+            const stamp = Math.random() < 0.25 ? String(Math.floor(ts / 1e6)).padStart(6, '0') + '.' + String(ts % 1e6).padStart(6, '0') + ' ' : '';
+            return stamp + t.replace(/%H/g, () => '0x' + hex(16)).replace(/%h/g, () => '0x' + hex(8))
+                .replace(/%s/g, () => rnd(9999)).replace(/%i/g, () => rnd(16));
         }
 
         async function stage2() {
-            // чёрный экран, логотип пропадает, текст мелкий и быстрый
-            document.getElementById('central-image').style.display = 'none';
-            logWindow.innerHTML = '';
-            logWindow.classList.add('dense');
-
+            ctx.fillStyle = '#000'; ctx.fillRect(0, 0, W, H);
+            await sleep(900);
             const lines = await load('stage2.txt');
             const idx = lines.findIndex(l => l.startsWith('#noise'));
-            const main = lines.slice(0, idx < 0 ? lines.length : idx).map(fill);
-            const noise = idx < 0 ? [] : lines.slice(idx + 1).map(fill).filter(l => l.trim());
+            const head = lines.slice(0, idx < 0 ? lines.length : idx).map(fill).filter(l => l.trim());
+            for (const l of head) { consoleLine(l); if (Math.random() < 0.3) await frame(); }
 
-            for (let l of main) {
-                addLine(l);
-                await sleep(Math.random() * 6 + 2);
+            let last = [];
+            for (let i = 0; i < 1500; i++) {
+                let t; do { t = TPL[rnd(TPL.length)]; } while (last.includes(t));
+                last.push(t); if (last.length > 10) last.shift();
+                consoleLine(gen(t));
+                if (i % (3 + rnd(5)) === 0) await frame();
             }
-            // длинная быстрая "простыня"
-            for (let i = 0; i < 500 && noise.length; i++) {
-                let l = noise[Math.floor(Math.random() * noise.length)];
-                l = l.replace(/VBUS=\d+mV/, 'VBUS=' + (1000 + Math.floor(Math.random() * 4000)) + 'mV');
-                addLine(l);
-                await sleep(Math.random() * 4 + 1);
-            }
-
-            const c = document.createElement('div');
-            c.className = 'line';
-            c.innerHTML = '<span class="cursor"></span>';
-            logWindow.appendChild(c);
+            // мигающий курсор
+            let on = true;
+            const cy = C.my + Math.min(row, rows - 1) * C.lh;
+            setInterval(() => { ctx.fillStyle = on ? '#fff' : '#000'; ctx.fillRect(C.mx, cy, 8, 12); on = !on; }, 500);
         }
 
         window.onload = async () => {
-            try { await stage1(); await stage2(); }
-            catch (e) { console.log('Offline mode active'); }
+            try { await stage1(); await stage2(); } catch (e) { console.log(e); }
         };
     </script>
 </body>
